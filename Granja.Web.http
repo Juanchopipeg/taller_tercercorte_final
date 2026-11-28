@@ -1,0 +1,121 @@
+# Escenario de referencia (punto 8). Ejecutar en orden sobre una base de datos nueva.
+@host = http://localhost:5080
+
+### Configuración (200)
+GET {{host}}/api/granja
+
+### Actualizar configuración (200)
+PUT {{host}}/api/granja
+Content-Type: application/json
+
+{
+  "numeroVacas": 10,
+  "litrosPorVaca": 15,
+  "productos": [
+    { "tipoProducto": "Queso", "litrosPorUnidad": 10, "vidaUtilDias": 30, "precio": 28000 },
+    { "tipoProducto": "Yogurt", "litrosPorUnidad": 1, "vidaUtilDias": 15, "precio": 9000 }
+  ]
+}
+
+### Vacas
+GET {{host}}/api/granja/vacas
+
+### Día 1: producción (201, 150 L)
+POST {{host}}/api/produccion
+Content-Type: application/json
+
+{ "fecha": "2026-12-01" }
+
+### Repetir la producción del día 1 (409)
+POST {{host}}/api/produccion
+Content-Type: application/json
+
+{ "fecha": "2026-12-01" }
+
+### Día 1: 100 L a queso (lote 1, 10 kg)
+POST {{host}}/api/produccion/transformaciones
+Content-Type: application/json
+
+{ "fecha": "2026-12-01", "tipoProducto": "Queso", "litros": 100 }
+
+### Día 1: 50 L a yogurt (lote 2, 50 L)
+POST {{host}}/api/produccion/transformaciones
+Content-Type: application/json
+
+{ "fecha": "2026-12-01", "tipoProducto": "Yogurt", "litros": 50 }
+
+### Día 2: producción
+POST {{host}}/api/produccion
+Content-Type: application/json
+
+{ "fecha": "2026-12-02" }
+
+### Día 2: 150 L a queso (lote 3, 15 kg)
+POST {{host}}/api/produccion/transformaciones
+Content-Type: application/json
+
+{ "fecha": "2026-12-02", "tipoProducto": "Queso", "litros": 150 }
+
+### Día 3: venta de 12 kg de queso (201, dos lotes)
+POST {{host}}/api/ventas
+Content-Type: application/json
+
+{ "tipoProducto": "Queso", "cantidad": 12, "fecha": "2026-12-03" }
+
+### Día 3: venta de 20 L de yogurt (201)
+POST {{host}}/api/ventas
+Content-Type: application/json
+
+{ "tipoProducto": "Yogurt", "cantidad": 20, "fecha": "2026-12-03" }
+
+### Día 17: procesar vencimientos (30 L dañados)
+POST {{host}}/api/inventario/procesar-vencimientos
+Content-Type: application/json
+
+{ "fecha": "2026-12-17" }
+
+### Día 17: venta de yogurt (409)
+POST {{host}}/api/ventas
+Content-Type: application/json
+
+{ "tipoProducto": "Yogurt", "cantidad": 5, "fecha": "2026-12-17" }
+
+### Inventario
+GET {{host}}/api/inventario?fecha=2026-12-17
+
+### Ventas
+GET {{host}}/api/ventas
+
+### Venta por id
+GET {{host}}/api/ventas/1
+
+### Reporte de ventas
+GET {{host}}/api/reportes/ventas?desde=2026-12-01&hasta=2026-12-31
+
+### Leche diaria
+GET {{host}}/api/reportes/leche-diaria?desde=2026-12-01&hasta=2026-12-02
+
+### Producto diario
+GET {{host}}/api/reportes/producto-diario
+
+### Producto total
+GET {{host}}/api/reportes/producto-total
+
+### Producto dañado
+GET {{host}}/api/reportes/producto-danado
+
+### Producción distinta por vaca (para el reporte de vacas)
+POST {{host}}/api/produccion
+Content-Type: application/json
+
+{
+  "fecha": "2026-12-18",
+  "ordenos": [
+    { "vacaId": 1, "litros": 22 },
+    { "vacaId": 2, "litros": 9 },
+    { "vacaId": 3, "litros": 15 }
+  ]
+}
+
+### Reporte de vacas
+GET {{host}}/api/reportes/vacas?desde=2026-12-18&hasta=2026-12-18
